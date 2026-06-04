@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Inventario Compartido</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #f4f6f9; color: #333; }
+        h1, h2 { text-align: center; color: #2c3e50; }
+        .container { display: flex; gap: 20px; justify-content: space-around; flex-wrap: wrap; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 45%; min-width: 300px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, select { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+        .btn-group { display: flex; gap: 10px; }
+        button { flex: 1; padding: 10px; border: none; border-radius: 4px; color: white; font-weight: bold; cursor: pointer; }
+        .btn-add { background-color: #2ecc71; }
+        .btn-remove { background-color: #e74c3c; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #34495e; color: white; }
+        .logs-section { margin-top: 30px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .log-out { color: #c0392b; font-weight: bold; }
+        .log-in { color: #27ae60; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h1>Gestión de Inventario Interempresarial</h1>
+
+    <div class="container">
+        <!-- SECCIÓN EMPRESA A -->
+        <div class="card">
+            <h2>Empresa A</h2>
+            <div class="form-group">
+                <label>Producto:</label>
+                <input type="text" id="prod-A" placeholder="Ej. Computadora">
+            </div>
+            <div class="form-group">
+                <label>Cantidad:</label>
+                <input type="number" id="cant-A" min="1" value="1">
+            </div>
+            <div class="form-group">
+                <label>Responsable de la Acción:</label>
+                <input type="text" id="user-A" placeholder="Nombre del empleado">
+            </div>
+            <div class="btn-group">
+                <button class="btn-add" onclick="procesar('A', 'Agregar')">Agregar Stock</button>
+                <button class="btn-remove" onclick="procesar('A', 'Retirar')">Retirar Stock</button>
+            </div>
+
+            <h3>Stock Actual</h3>
+            <table id="tabla-A">
+                <thead>
+                    <tr><th>Producto</th><th>Cantidad</th></tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <!-- SECCIÓN EMPRESA B -->
+        <div class="card">
+            <h2>Empresa B</h2>
+            <div class="form-group">
+                <label>Producto:</label>
+                <input type="text" id="prod-B" placeholder="Ej. Escritorio">
+            </div>
+            <div class="form-group">
+                <label>Cantidad:</label>
+                <input type="number" id="cant-B" min="1" value="1">
+            </div>
+            <div class="form-group">
+                <label>Responsable de la Acción:</label>
+                <input type="text" id="user-B" placeholder="Nombre del empleado">
+            </div>
+            <div class="btn-group">
+                <button class="btn-add" onclick="procesar('B', 'Agregar')">Agregar Stock</button>
+                <button class="btn-remove" onclick="procesar('B', 'Retirar')">Retirar Stock</button>
+            </div>
+
+            <h3>Stock Actual</h3>
+            <table id="tabla-B">
+                <thead>
+                    <tr><th>Producto</th><th>Cantidad</th></tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- HISTORIAL DE MOVIMIENTOS -->
+    <div class="logs-section">
+        <h2>Historial de Movimientos Recientes</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Fecha y Hora</th>
+                    <th>Empresa</th>
+                    <th>Acción</th>
+                    <th>Producto</th>
+                    <th>Cantidad</th>
+                    <th>Responsable</th>
+                </tr>
+            </thead>
+            <tbody id="historial-logs"></tbody>
+        </table>
+    </div>
+
+    <script>
+        // Bases de datos simuladas en memoria
+        const inventarios = {
+            A: {},
+            B: {}
+        };
+
+        function procesar(empresa, accion) {
+            // Captura de datos del formulario correspondiente
+            const productoInput = document.getElementById(`prod-${empresa}`);
+            const cantidadInput = document.getElementById(`cant-${empresa}`);
+            const usuarioInput = document.getElementById(`user-${empresa}`);
+
+            const producto = productoInput.value.trim().toUpperCase();
+            const cantidad = parseInt(cantidadInput.value);
+            const usuario = usuarioInput.value.trim();
+
+            // Validaciones básicas
+            if (!producto || isNaN(cantidad) || cantidad <= 0 || !usuario) {
+                alert("Por favor, complete todos los campos con datos válidos.");
+                return;
+            }
+
+            // Inicializar producto si no existe en la empresa
+            if (!inventarios[empresa][producto]) {
+                inventarios[empresa][producto] = 0;
+            }
+
+            // Procesar la lógica de agregar o retirar
+            if (accion === 'Agregar') {
+                inventarios[empresa][producto] += cantidad;
+            } else if (accion === 'Retirar') {
+                if (inventarios[empresa][producto] < cantidad) {
+                    alert(`Error: Stock insuficiente. Stock actual de ${producto}: ${inventarios[empresa][producto]}`);
+                    return;
+                }
+                inventarios[empresa][producto] -= cantidad;
+            }
+
+            // Registrar la fecha y hora exacta
+            const fechaHora = new Date().toLocaleString();
+
+            // Actualizar las tablas visuales
+            actualizarTabla(empresa);
+            registrarHistorial(fechaHora, empresa, accion, producto, cantidad, usuario);
+
+            // Limpiar campos de texto del formulario procesado
+            productoInput.value = '';
+            cantidadInput.value = 1;
+            usuarioInput.value = '';
+        }
+
+        function actualizarTabla(empresa) {
+            const tbody = document.getElementById(`tabla-${empresa}`).getElementsByTagName('tbody')[0];
+            tbody.innerHTML = ''; // Limpiar filas anteriores
+
+            for (const [producto, cantidad] of Object.entries(inventarios[empresa])) {
+                if (cantidad > 0) { // Oculta productos que quedaron en 0
+                    const fila = tbody.insertRow();
+                    fila.insertCell(0).innerText = producto;
+                    fila.insertCell(1).innerText = cantidad;
+                }
+            }
+        }
+
+        function registrarHistorial(fecha, empresa, accion, producto, cantidad, usuario) {
+            const tbody = document.getElementById('historial-logs');
+            const fila = tbody.insertRow(0); // Inserta al principio para ver lo más nuevo arriba
+
+            // Aplicar estilos según la acción
+            const claseAccion = accion === 'Agregar' ? 'log-in' : 'log-out';
+
+            fila.innerHTML = `
+                <td>${fecha}</td>
+                <td>Empresa ${empresa}</td>
+                <td class="${claseAccion}">${accion.toUpperCase()}</td>
+                <td>${producto}</td>
+                <td>${cantidad}</td>
+                <td>${usuario}</td>
+            `;
+        }
+    </script>
+</body>
+</html>
